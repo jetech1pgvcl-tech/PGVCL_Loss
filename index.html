@@ -195,10 +195,11 @@ $('gcir').onchange=$('gc').onchange=$('sg').onchange=$('s1').onchange=$('s2').on
 $('sc').onchange=()=>{$('gcir').value=$('sc').value;render()};$('sk').onchange=render;matchMedia('(prefers-color-scheme: dark)').onchange=render;if(F.length){init();render()}
 </script>
 <script>
-(async()=>{try{const r=await fetch('data/config.json',{cache:'no-store'});if(!r.ok)return;const c=await r.json(),fs=c.files||{},ks=['feeder','sdn','meeting'],ver='?v='+encodeURIComponent(c.updated||Date.now()),dt=[new DataTransfer(),new DataTransfer(),new DataTransfer()];
- for(let i=0;i<3;i++){const n=fs[ks[i]];if(!n){if(i<2)return;continue}const q=await fetch('data/'+encodeURIComponent(n)+ver);if(!q.ok){if(i<2)return;continue}dt[i].items.add(new File([await q.blob()],n))}
+(async()=>{const say=t=>{const e=$('st');if(e)e.textContent=t};try{const r=await fetch('data/config.json',{cache:'no-store'});if(!r.ok)return say('Auto-load: data/config.json not found (HTTP '+r.status+'). Upload files manually or check the data folder.');
+ const c=await r.json(),fs=c.files||{},ks=['feeder','sdn','meeting'],ver='?v='+encodeURIComponent(c.updated||Date.now()),dt=[new DataTransfer(),new DataTransfer(),new DataTransfer()];
+ for(let i=0;i<3;i++){const n=fs[ks[i]];if(!n){if(i<2)return say('Auto-load: config.json has no name for "'+ks[i]+'"');continue}say('Loading '+n+' ...');const q=await fetch('data/'+encodeURIComponent(n)+ver);if(!q.ok){if(i<2)return say('Auto-load: file not found in data folder: '+n+' (HTTP '+q.status+')');continue}dt[i].items.add(new File([await q.blob()],n))}
  [1,2,3].forEach(i=>{$('f'+i).files=dt[i-1].files});$('f1').dispatchEvent(new Event('change'));if(c.current)$('la').value=c.current;if(c.previous)$('lp').value=c.previous;
- $('upc').style.display='none';const a=document.createElement('a');a.textContent='Upload different files';a.href='#';a.className='sub';a.style.cssText='display:inline-block;margin:8px 4px';a.onclick=e=>{e.preventDefault();$('upc').style.display='block'};document.querySelector('.hero').after(a);$('go').click()}catch(e){}})();
+ $('upc').style.display='none';const a=document.createElement('a');a.textContent='Upload different files';a.href='#';a.className='sub';a.style.cssText='display:inline-block;margin:8px 4px';a.onclick=e=>{e.preventDefault();$('upc').style.display='block'};document.querySelector('.hero').after(a);$('go').click()}catch(e){say('Auto-load failed: '+(e&&e.message||e));const u=$('upc');if(u)u.style.display='block'}})();
 </script>
 <script>
 const pmT=()=>{const on=document.body.classList.toggle('pm');$('pmb').textContent=on?'\u2715 Exit presentation (Esc)':'\u25b6 Presentation mode';setTimeout(()=>dispatchEvent(new Event('resize')),80);scrollTo(0,0)};
