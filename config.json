@@ -1,8 +1,8 @@
 {
-  "feeder": "feeder_wise.xlsx",
-  "circle": "circle_loss.xlsx",
-  "consumer": "consumer.xlsx",
-  "current": "Jul-26",
-  "previous": "Jul-25",
-  "updated": "20-Nov-2026"
+  "files": {
+    "feeder": "PGVCL_feeder_wise_detail.xlsx",
+    "sdn": "NEW1_SDN_AND_DN_-_loss-comparision.xlsx",
+    "meeting": "Meeting_feeder_wise_detail.xlsx"
+  },
+  "updated": "2026-11-30 Sep-26"
 }

@@ -35,7 +35,7 @@ body.pm #upc,body.pm .dl,body.pm .f{display:none}body.pm .w{max-width:1760px}bod
 </style></head><body><div class="w">
 <div class="hero"><div><div class="eyebrow">Feeder-wise T&amp;D loss monitoring</div><h1>PGVCL Distribution Loss Dashboard</h1><div class="sub"><span class="chip"><span data-l="a"></span></span> compared with <span class="chip"><span data-l="p"></span></span></div></div><button id="pmb" type="button" class="pm-btn">▶ Presentation mode</button></div>
 <div class="c" id="upc" style="margin:16px 0"><h2>Upload Excel files (the dashboard appears after you upload)</h2><div class="up2">
-<div><label class="sub">1) Feeder wise file (ATC This Year + ATC Prev. Year)</label><label class="drop" for="f1"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg><span id="n1">Select Excel file</span></label><input type="file" id="f1" accept=".xlsx,.xlsm" hidden></div>
+<div><label class="sub">1) Feeder wise file (FD DATA, or ATC This Year + ATC Prev. Year)</label><label class="drop" for="f1"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg><span id="n1">Select Excel file</span></label><input type="file" id="f1" accept=".xlsx,.xlsm" hidden></div>
 <div><label class="sub">2) Circle / SDN loss file (CIRCLE LOSS sheet)</label><label class="drop" for="f2"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg><span id="n2">Select Excel file</span></label><input type="file" id="f2" accept=".xlsx,.xlsm" hidden></div>
 <div><label class="sub">3) Consumer file (optional: Faulty/Lock/Zero/Low)</label><label class="drop" for="f3"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg><span id="n3">Select Excel file</span></label><input type="file" id="f3" accept=".xlsx,.xlsm" hidden></div>
 <div><label class="sub">Month labels (this month / last year)</label><div style="display:flex;gap:6px"><input type="text" id="la" value="Jul-26"><input type="text" id="lp" value="Jul-25"></div></div>
@@ -95,11 +95,22 @@ function render(){
 }
 
 
-var DATA=[];const num=x=>typeof x==='number'&&isFinite(x)?x:null,rd=f=>typeof f==='string'?fetch(f,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('File not found: '+f);return r.arrayBuffer()}):new Promise((o,e)=>{const r=new FileReader();r.onload=x=>o(x.target.result);r.onerror=e;r.readAsArrayBuffer(f)});
+const num=x=>typeof x==='number'&&isFinite(x)?x:null,rd=f=>new Promise((o,e)=>{const r=new FileReader();r.onload=x=>o(x.target.result);r.onerror=e;r.readAsArrayBuffer(f)});
 const MON=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'],mkey=(m,y)=>{const i=MON.indexOf(String(m).slice(0,3).toLowerCase());if(i<0)return null;y=+y;if(y<100)y+=2000;return y*12+i};
 function pickCmp(ns){const ps=ns.map(n=>{const m=n.match(/cmp[^a-z0-9]*([a-z]{3})[a-z]*[-_ ]?(\d{2,4})[^a-z0-9]*(?:to|vs|v)?[^a-z0-9]*([a-z]{3})[a-z]*[-_ ]?(\d{2,4})/i);return{n,k:m?mkey(m[3],m[4]):null,k0:m?mkey(m[1],m[2]):null}}).filter(x=>x.k!=null),lm=($('la').value||'').match(/([a-z]{3})[a-z]*[-_ ]?(\d{2,4})/i),lk=lm?mkey(lm[1],lm[2]):null;
  let h=lk!=null&&ps.find(x=>x.k===lk);if(h)return h.n;if(ps.length)return ps.sort((a,b)=>b.k-a.k)[0].n;const o=ns.filter(n=>/cmp|compar/i.test(n));return o.length?o[o.length-1]:null}
-function build(w1,w2,cmpName,clName){
+function fdLb(w,n){const a=XLSX.utils.sheet_to_json(w.Sheets[n],{header:1,raw:true,defval:null,range:'A1:BZ8'}),ks=[];a.forEach(r=>r.forEach(v=>{const m=String(v??'').match(/^\s*([A-Za-z]{3})[-\s]?(\d{2})\s*$/);if(m&&mkey(m[1],m[2])!=null)ks.push(mkey(m[1],m[2]))}));if(!ks.length)return 0;const cy=Math.max(...ks),f=k=>MON[k%12][0].toUpperCase()+MON[k%12].slice(1)+'-'+String(Math.floor(k/12)).slice(2);$('la').value=f(cy);$('lp').value=f(cy-12);return 1}
+function ldNew(a){const z=c=>String(c??'').replace(/\s+/g,'').toUpperCase(),hi=a.findIndex(r=>r.some(c=>z(c)==='FEEDERCODE'));if(hi<1)throw new Error('Feeder file: FEEDER CODE header not found');
+ const H=a[hi],B=a[hi-1],ix=n=>H.findIndex(c=>z(c)===n),iN=ix('FEEDERNAME'),iC=ix('FEEDERCODE'),iT=ix('CAT'),iS=ix('SDNCODE'),st=[];
+ B.forEach((v,i)=>{const m=String(v??'').match(/([A-Za-z]{3})[-\s]?(\d{2})/);if(m&&mkey(m[1],m[2])!=null)st.push({i,k:mkey(m[1],m[2])})});
+ if(st.length<2||iC<0)throw new Error('Feeder file: month sections not found');st.forEach((x,j)=>{x.e=j+1<st.length?st[j+1].i:H.length;const f=re=>{for(let i=x.i;i<x.e;i++)if(re.test(z(H[i])))return i;return -1};x.s=f(/^SENT/);x.l=f(/^MUS$/);x.t=f(/^T&D/)});
+ const cy=st.reduce((m,x)=>x.k>m.k?x:m),py=st.find(x=>x.k===cy.k-12)||st.filter(x=>x!==cy).sort((p,q)=>q.k-p.k)[0];
+ if([cy.s,cy.l,py.s,py.l].some(v=>v<0))throw new Error('Feeder file: SENT / MUS columns not found');
+ const t=[],p=[],nv=v=>{const x=Number(v);return isFinite(x)?x:0};
+ for(const r of a.slice(hi+1)){const code=Number(r[iC]);if(!(code>0))continue;const b={code,name:String(r[iN]??'').trim(),cat:String(r[iT]??''),off:num(Number(r[iS]))};
+  t.push({...b,s:nv(r[cy.s]),l:nv(r[cy.l]),pr:cy.t>=0&&r[cy.t]!=null&&r[cy.t]!==''?nv(r[cy.t]):null});p.push({...b,s:nv(r[py.s]),l:nv(r[py.l]),pr:py.t>=0&&r[py.t]!=null&&r[py.t]!==''?nv(r[py.t]):null})}
+ t.pkn=p.pkn='T&D';return{t,p}}
+function build(w1,w2,cmpName,clName,fdN){
  const sh=(w,n)=>{if(!w.Sheets[n])throw new Error('Sheet not found: '+n);return XLSX.utils.sheet_to_json(w.Sheets[n],{header:1,raw:true,defval:null})};
  const ld=(a)=>{const hi=a.findIndex(r=>r.some(c=>String(c).trim()==='Feeder Code (1)'));if(hi<0)throw new Error('Feeder Code header not found');
   const ix={};a[hi].forEach((c,i)=>ix[String(c).trim()]=i);const g=n=>{if(!(n in ix))throw new Error('Column not found: '+n);return ix[n]},
@@ -108,7 +119,7 @@ function build(w1,w2,cmpName,clName){
    const sv=(num(Number(r[S]))||0),lv=(num(Number(r[Lo]))||0);let pr=null;if(pk!==undefined&&r[pk]!=null&&sv>0){const v=Number(String(r[pk]).replace('%',''));if(isFinite(v)){const c=lv/sv*100;pr=Math.abs(v*100-c)<Math.abs(v-c)?v*100:v}}
    out.push({pr,code:r[C],name:String(r[Nm]??'').trim(),cat:String(r[Ct]),off:num(Number(r[O])),s:(num(Number(r[S]))||0)/1e6,l:(num(Number(r[Lo]))||0)/1e6})}
   out.pkn=pk!==undefined?String(a[hi][pk]).trim():'none';return out};
- const t=ld(sh(w1,'ATC This Year')),p=ld(sh(w1,'ATC Prev. Year')),cl=sh(w2,clName||'CIRCLE LOSS'),cm2=cmpName&&w2.Sheets[cmpName]?sh(w2,cmpName):[],mp={},n={},j=[],nsc={},pb=[],hh=c=>cl.slice(0,8).map(r=>r[c]).filter(x=>typeof x==='string'&&x.trim()).map(x=>x.trim()).join(' ').slice(0,40);
+ const nw=fdN?ldNew(sh(w1,fdN)):null,t=nw?nw.t:ld(sh(w1,'ATC This Year')),p=nw?nw.p:ld(sh(w1,'ATC Prev. Year')),cl=sh(w2,clName||'CIRCLE LOSS'),cm2=cmpName&&w2.Sheets[cmpName]?sh(w2,cmpName):[],mp={},n={},j=[],nsc={},pb=[],hh=c=>cl.slice(0,8).map(r=>r[c]).filter(x=>typeof x==='string'&&x.trim()).map(x=>x.trim()).join(' ').slice(0,40);
  for(const r of cl){const ty=r[1];if(r[0]==='PGVCL')continue;
   if(ty==='SDN'&&num(Number(r[2])))mp[Number(r[2])]=[r[0],r[3],r[4]];
   if(ty==='CIRCLE')n[r[0]]=r[3];
@@ -131,12 +142,12 @@ function cons(w){const ws=w.Sheets['Circle Wise-T&D'];if(!ws)throw new Error('Sh
 function autoLabels(){const m=/(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)[-_ ]?(?:20)?(\d{2})/i,nm=[$('f1').files[0],$('f2').files[0]].map(f=>f&&f.name).join(' ').match(m);
  if(nm){const mo=nm[1][0].toUpperCase()+nm[1].slice(1).toLowerCase(),y=+nm[2];$('la').value=mo+'-'+y;$('lp').value=mo+'-'+(y-1)}}
 $('f1').onchange=$('f2').onchange=$('f3').onchange=()=>{[1,2,3].forEach(i=>{const f=$('f'+i).files[0];$('n'+i).textContent=f?f.name:'Select Excel file';const l=$('n'+i).parentElement;l.classList.toggle('ok',!!f);l.querySelector('svg').innerHTML=f?'<polyline points="20 6 9 17 4 12"/>':'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>'});autoLabels()};
-$('go').onclick=async()=>{const st=x=>$('st').textContent=x,f1=$('f1').files[0]||DATA[0],f2=$('f2').files[0]||DATA[1];
+$('go').onclick=async()=>{const st=x=>$('st').textContent=x,f1=$('f1').files[0],f2=$('f2').files[0];
  if(!f1||!f2)return st('Please select both files');
  try{st('Reading files… large files can take 20-60 seconds');await new Promise(r=>setTimeout(r,60));
   const o={type:'array',dense:false};
-  const w1=XLSX.read(await rd(f1),{...o,sheets:['ATC This Year','ATC Prev. Year']}),b2=await rd(f2),ns2=XLSX.read(b2,{type:'array',bookSheets:true}).SheetNames||[],clN=ns2.find(n=>/^\s*circle\s*loss\s*$/i.test(n))||'CIRCLE LOSS',cmpN=pickCmp(ns2),w2=XLSX.read(b2,{...o,sheets:[clN,...(cmpN?[cmpN]:[])]});
-  D=build(w1,w2,cmpN,clN);const f3=$('f3').files[0]||DATA[2];if(f3){const q=cons(XLSX.read(await rd(f3),{...o,sheets:['Circle Wise-T&D']}));D.cm=q.cm;D.g=q.g;D.lh=q.lh;D.fid=q.fm2;D.mlab=q.mlab}else{D.cm={};D.g=null}F=D.f;N=D.n;L={a:$('la').value||'Current',p:$('lp').value||'Last year'};
+  const b1=await rd(f1),ns1=XLSX.read(b1,{type:'array',bookSheets:true}).SheetNames||[],isOld=ns1.includes('ATC This Year')&&ns1.includes('ATC Prev. Year'),fdN=isOld?null:(ns1.find(n=>/fd\s*data/i.test(n))||ns1[0]),w1=XLSX.read(b1,{...o,sheets:isOld?['ATC This Year','ATC Prev. Year']:[fdN]}),_lb=isOld?0:fdLb(w1,fdN),b2=await rd(f2),ns2=XLSX.read(b2,{type:'array',bookSheets:true}).SheetNames||[],clN=ns2.find(n=>/^\s*circle\s*loss\s*$/i.test(n))||'CIRCLE LOSS',cmpN=pickCmp(ns2),w2=XLSX.read(b2,{...o,sheets:[clN,...(cmpN?[cmpN]:[])]});
+  D=build(w1,w2,cmpN,clN,fdN);const f3=$('f3').files[0];if(f3){const q=cons(XLSX.read(await rd(f3),{...o,sheets:['Circle Wise-T&D']}));D.cm=q.cm;D.g=q.g;D.lh=q.lh;D.fid=q.fm2;D.mlab=q.mlab}else{D.cm={};D.g=null}F=D.f;N=D.n;L={a:$('la').value||'Current',p:$('lp').value||'Last year'};
   $('dash').style.display='block';$('sc').value='ALL';init();render();const nf=F.filter(r=>r[9]).length;st('Ready: '+nf+' feeders');
  }catch(e){st('Error: '+e.message)}};
 
@@ -184,19 +195,13 @@ $('gcir').onchange=$('gc').onchange=$('sg').onchange=$('s1').onchange=$('s2').on
 $('sc').onchange=()=>{$('gcir').value=$('sc').value;render()};$('sk').onchange=render;matchMedia('(prefers-color-scheme: dark)').onchange=render;if(F.length){init();render()}
 </script>
 <script>
-const pmT=()=>{const on=document.body.classList.toggle('pm');$('pmb').textContent=on?'\u2715 Exit presentation (Esc)':'\u25b6 Presentation mode';setTimeout(()=>dispatchEvent(new Event('resize')),80);scrollTo(0,0)};
-$('pmb').onclick=pmT;addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('pm'))pmT()});
+(async()=>{try{const r=await fetch('data/config.json',{cache:'no-store'});if(!r.ok)return;const c=await r.json(),fs=c.files||{},ks=['feeder','sdn','meeting'],ver='?v='+encodeURIComponent(c.updated||Date.now()),dt=[new DataTransfer(),new DataTransfer(),new DataTransfer()];
+ for(let i=0;i<3;i++){const n=fs[ks[i]];if(!n){if(i<2)return;continue}const q=await fetch('data/'+encodeURIComponent(n)+ver);if(!q.ok){if(i<2)return;continue}dt[i].items.add(new File([await q.blob()],n))}
+ [1,2,3].forEach(i=>{$('f'+i).files=dt[i-1].files});$('f1').dispatchEvent(new Event('change'));if(c.current)$('la').value=c.current;if(c.previous)$('lp').value=c.previous;
+ $('upc').style.display='none';const a=document.createElement('a');a.textContent='Upload different files';a.href='#';a.className='sub';a.style.cssText='display:inline-block;margin:8px 4px';a.onclick=e=>{e.preventDefault();$('upc').style.display='block'};document.querySelector('.hero').after(a);$('go').click()}catch(e){}})();
 </script>
 <script>
-(async()=>{
- let c;try{const r=await fetch('data/config.json',{cache:'no-store'});if(!r.ok)return;c=await r.json()}catch(e){return}
- DATA=[c.feeder,c.circle,c.consumer].map(x=>x?'data/'+x:null);
- if(c.current)$('la').value=c.current;if(c.previous)$('lp').value=c.previous;
- const adm=/[?&]admin=1/.test(location.search);
- if(!adm){document.querySelector('#upc .up2').style.display='none';document.querySelector('#upc h2').textContent='PGVCL T&D Loss Dashboard';}
- if(c.updated){const sb=document.querySelector('.hero .sub');if(sb)sb.insertAdjacentHTML('beforeend',' &middot; Data updated: '+c.updated)}
- $('go').click();
- if(!adm){const t=setInterval(()=>{if($('dash').style.display==='block'){document.getElementById('upc').style.display='none';clearInterval(t)}},300)}
-})();
+const pmT=()=>{const on=document.body.classList.toggle('pm');$('pmb').textContent=on?'\u2715 Exit presentation (Esc)':'\u25b6 Presentation mode';setTimeout(()=>dispatchEvent(new Event('resize')),80);scrollTo(0,0)};
+$('pmb').onclick=pmT;addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('pm'))pmT()});
 </script>
 <div class="mo" id="mo"><div class="mb" id="mb"></div></div></body></html>
