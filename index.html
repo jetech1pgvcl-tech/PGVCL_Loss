@@ -32,6 +32,8 @@ body{background:radial-gradient(900px 320px at 12% -80px,color-mix(in srgb,#2563
 select{border-radius:10px}button{border-radius:10px;font-weight:600}.bar{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:10px 14px;margin:16px 0}
 body.pm #upc,body.pm .dl,body.pm .f{display:none}body.pm .w{max-width:1760px}body.pm .k .v{font-size:38px}body.pm .t table{font-size:14px}body.pm .ch{height:340px}body.pm .c>h2{font-size:18px}body.pm .hero h1{font-size:34px}
 @media print{#upc,.bar,.dl,.pm-btn,body::after{display:none!important}.c{break-inside:avoid;box-shadow:none}}
+.g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;margin-top:16px}
+.t tr.rise td{background:color-mix(in srgb,#ef4444 10%,transparent)!important}.t tr.rise td:first-child{box-shadow:inset 3px 0 0 #ef4444}.t tr.rise td:last-child{font-weight:700}
 </style></head><body><div class="w">
 <div class="hero"><div><div class="eyebrow">Feeder-wise T&amp;D loss monitoring</div><h1>PGVCL Distribution Loss Dashboard</h1><div class="sub"><span class="chip"><span data-l="a"></span></span> compared with <span class="chip"><span data-l="p"></span></span></div></div><button id="pmb" type="button" class="pm-btn">▶ Presentation mode</button></div>
 <div class="c" id="upc" style="margin:16px 0"><h2>Upload Excel files (the dashboard appears after you upload)</h2><div class="up2">
@@ -42,12 +44,13 @@ body.pm #upc,body.pm .dl,body.pm .f{display:none}body.pm .w{max-width:1760px}bod
 <div><button id="go"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>Build dashboard</button> <span class="sub" id="st"></span></div></div></div>
 <div id="dash" style="display:none"><div class="bar"><div><label>Circle</label><select id="sc"></select></div><div><label>Category</label><select id="sk"></select></div><div class="sub" id="cnt"></div></div>
 <div class="k" id="kp"></div>
-<div class="c" style="margin-top:14px"><h2>Circle-wise review <span class="sub">all circles, biggest rise in loss % first</span></h2><div class="t" id="cwt"></div></div>
-<div class="g">
+<div class="c" style="margin-top:14px"><h2>Circle-wise review <span class="sub">all circles, biggest rise first (red rows = loss % increasing)</span></h2><div class="t" id="cwt"></div></div>
+<div class="g3">
 <div class="c"><h2 id="h1">T&amp;D loss % by circle (<span data-l="p"></span> vs <span data-l="a"></span>)</h2><div class="ch"><canvas id="c1"></canvas></div></div>
 <div class="c"><h2>Loss MU by category (<span data-l="a"></span>)</h2><div class="ch"><canvas id="c2"></canvas></div></div>
 <div class="c"><h2>Feeders by T&amp;D loss slab</h2><div class="ch"><canvas id="c3"></canvas></div></div>
-
+</div>
+<div class="g">
 <div class="c"><h2>Top 10 divisions <select id="s1"><option value="m">Loss MU wise</option><option value="p">T&amp;D loss % wise</option></select></h2><div class="t" id="t1"></div></div>
 <div class="c"><h2>Top 10 sub-divisions <select id="s2"><option value="m">Loss MU wise</option><option value="p">T&amp;D loss % wise</option></select></h2><div class="t" id="t2"></div></div>
 </div>
@@ -70,8 +73,9 @@ let ch={};const lab={id:'lab',afterDatasetsDraw(c){const x=c.ctx,dn=c.config.typ
 function mk(id,cfg){if(!$(id))return;cfg.plugins=[lab];ch[id]&&ch[id].destroy();cfg.options=Object.assign({responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:css('--tx'),boxWidth:10}}}},cfg.options||{});cfg.options.layout={padding:{top:cfg.type==='bar'?32:0}};ch[id]=new Chart($(id),cfg)}
 function parseCat(a){const z=c=>String(c??'').replace(/\s+/g,'').toUpperCase(),hi=a.findIndex(r=>r.some(c=>z(c).startsWith('NOOFFEEDERS')));if(hi<1)return null;
  const H=a[hi],B=a[hi-1],st=B.map((v,i)=>v!=null&&String(v).trim()?i:-1).filter(i=>i>=0),KS=[['URBAN',/URBAN/i],['IND',/\bIND\b|INDUS/i],['JGY',/JGY/i],['AGSKY',/AG[\s-]*SKY/i],['AGDOM',/AG\s*-?\s*DOM/i],['HTEX',/HT\s*EXP/i],['EHT',/^\s*EHT/i],['SST',/^\s*SST/i],['GIDC',/GIDC/i],['ALL',/OVER\s*ALL/i]],bl=[];
- st.forEach((s0,j)=>{const e=j+1<st.length?st[j+1]:H.length,f=re=>{const o=[];for(let i=s0;i<e;i++)if(re.test(z(H[i])))o.push(i);return o},kx=KS.find(x=>x[1].test(String(B[s0])));if(!kx)return;const se=f(/^SENT/),ml=f(/^MUSLOSS/);if(se.length>=2&&ml.length>=2)bl.push({k:kx[0],se,ml})});
- const out={};for(const r of a.slice(hi+1)){if(String(r[1]??'').trim().toUpperCase()!=='CIRCLE'||!r[3])continue;const o={};bl.forEach(b=>{o[b.k]={sl:num(r[b.se[0]]),sc:num(r[b.se[1]]),ml:num(r[b.ml[0]]),mc:num(r[b.ml[1]])}});out[String(r[3]).trim()]=o}return Object.keys(out).length?out:null}
+ st.forEach((s0,j)=>{const e=j+1<st.length?st[j+1]:H.length,f=re=>{const o=[];for(let i=s0;i<e;i++)if(re.test(z(H[i])))o.push(i);return o},kx=KS.find(x=>x[1].test(String(B[s0])));if(!kx)return;const se=f(/^SENT/),ml=f(/^MUSLOSS/);if(se.length>=2&&ml.length>=2)bl.push({k:kx[0],se,ml,s0})});
+ const hx=re=>H.findIndex(c=>re.test(z(c))),iC=hx(/^CIRCLE$/),iD=hx(/^DIVISION$/),iN=hx(/^SDN\/DIV/),out={},dn={},sd={},bk=r=>{const o={};bl.forEach(b=>{o[b.k]={sl:num(r[b.se[0]]),sc:num(r[b.se[1]]),ml:num(r[b.ml[0]]),mc:num(r[b.ml[1]]),nf:num(r[b.s0])}});return o};
+ for(const r of a.slice(hi+1)){const t=String(r[1]??'').trim().toUpperCase();if(t==='CIRCLE'&&r[3])out[String(r[3]).trim()]=bk(r);else if(t==='DN'&&iN>=0&&r[iN])dn[String(r[iN]).trim().toLowerCase()]={c:String(r[iC]??'').trim(),name:String(r[iN]).trim(),b:bk(r)};else if(t==='SDN'&&iN>=0&&r[iN])sd[String(r[iD]??'').trim().toLowerCase()+'|'+String(r[iN]).trim().toLowerCase()]={c:String(r[iC]??'').trim(),div:String(r[iD]??'').trim(),name:String(r[iN]).trim(),b:bk(r)}}return Object.keys(out).length?{c:out,dn,sd}:null}
 const ckey=k=>{if(k==='ALL')return'ALL';const n=String(k).toUpperCase().replace(/[^A-Z]/g,'');return /SKY/.test(n)?'AGSKY':/AGDOM|^ADOM|^DOM/.test(n)?'AGDOM':/URB/.test(n)?'URBAN':/^IND/.test(n)?'IND':/JGY/.test(n)?'JGY':/^HT/.test(n)?'HTEX':/^EHT/.test(n)?'EHT':/^SST/.test(n)?'SST':/GIDC/.test(n)?'GIDC':null};
 function catOff(c,k){if(typeof D==='undefined'||!D||!D.cat)return null;const key=ckey(k);if(!key)return null;const rs=c==='ALL'?Object.values(D.cat):[D.cat[c]];if(!rs.length||rs.some(x=>!x||!x[key]))return null;return rs.reduce((q,x)=>{const o=x[key];q.sl+=o.sl||0;q.sc+=o.sc||0;q.ml+=o.ml||0;q.mc+=o.mc||0;return q},{sl:0,sc:0,ml:0,mc:0})}
 function MLC(cl){if(cl._m)return cl._m;const o=[];cl.slice(0,8).forEach(r=>r.forEach((v,i)=>{if(i>45&&/mus\s*loss/i.test(String(v??''))&&!o.includes(i))o.push(i)}));cl._m=o.length>=2?[o[0],o[1]]:[47,48];return cl._m}
@@ -101,7 +105,8 @@ function render(){
  const J=D.j.filter(x=>(c==='ALL'?x.lv==='CIRCLE':x.k===c)&&x.b!=null&&x.b!==0).sort((a,b)=>a.lv==='CIRCLE'?-1:b.lv==='CIRCLE'?1:0);
  mk('c4',{type:'bar',data:{labels:J.map(x=>x.c),datasets:[{label:''+L.p+'',data:J.map(x=>x.a),backgroundColor:css('--b')},{label:''+L.a+'',data:J.map(x=>x.b),backgroundColor:css('--a')}]},options:{scales:{x:{ticks:{color:mu,maxRotation:60},grid:{color:bd}},y:{ticks:{color:mu},grid:{color:bd}}}}});
  const top=(i,n)=>{const m=agg(rs,i),sv=$('s'+i).value;return Object.entries(m).sort((a,b)=>sv==='p'?pc(b[1].l,b[1].s)-pc(a[1].l,a[1].s):b[1].l-a[1].l).slice(0,n)};
- const gr=i=>{const mm={};rs.forEach(r=>{if(!mm[r[i]])mm[r[i]]=[N[r[0]]||r[0],r[1]]});return top(i,10).map(([x,o])=>{let a=pc(o.l,o.s),b=pc(o.l0,o.s0),nb=0;const pre=i===1?[mm[x][0]]:mm[x];if(k==='ALL'&&D.dn){const f=i===1?D.dn[String(x).trim().toLowerCase()]:D.sd[String(mm[x][1]).trim().toLowerCase()+'|'+String(x).trim().toLowerCase()];if(f){if(f.b!=null)a=f.b;if(f.a!=null&&f.a!==0)b=f.a;else nb=1}}return [x,...pre,fm(o.n,0),fm(o.l,2),fm(a,2)+'%',nb?'—':fm(b,2)+'%',nb?'':`<span class="${a>b?'up':'dn'}">${a>b?'▲':'▼'}${fm(Math.abs(a-b),2)}</span>`]})};
+ const gr=i=>{if(k!=='ALL'&&ckey(k)&&D.catDN&&D.catSD){const key=ckey(k),sv=$('s'+i).value,src=Object.values(i===1?D.catDN:D.catSD).filter(e=>(c==='ALL'||e.c===c)&&e.b[key]&&(e.b[key].sc>0||e.b[key].mc>0)).map(e=>({x:e.name,pre:i===1?[N[e.c]||e.c]:[N[e.c]||e.c,e.div],q:e.b[key]}));src.sort((p,q)=>sv==='p'?pc(q.q.mc,q.q.sc)-pc(p.q.mc,p.q.sc):q.q.mc-p.q.mc);return src.slice(0,10).map(({x,pre,q})=>{const a=pc(q.mc,q.sc),b=pc(q.ml,q.sl),nb=!(q.sl>0);return[x,...pre,fm(q.nf||0,0),fm(q.mc,2),fm(a,2)+'%',nb?'\u2014':fm(b,2)+'%',nb?'':`<span class="${a>b?'up':'dn'}">${a>b?'\u25b2':'\u25bc'}${fm(Math.abs(a-b),2)}</span>`]})}
+ const mm={};rs.forEach(r=>{if(!mm[r[i]])mm[r[i]]=[N[r[0]]||r[0],r[1]]});return top(i,10).map(([x,o])=>{let a=pc(o.l,o.s),b=pc(o.l0,o.s0),nb=0;const pre=i===1?[mm[x][0]]:mm[x];if(k==='ALL'&&D.dn){const f=i===1?D.dn[String(x).trim().toLowerCase()]:D.sd[String(mm[x][1]).trim().toLowerCase()+'|'+String(x).trim().toLowerCase()];if(f){if(f.b!=null)a=f.b;if(f.a!=null&&f.a!==0)b=f.a;else nb=1}}return [x,...pre,fm(o.n,0),fm(o.l,2),fm(a,2)+'%',nb?'—':fm(b,2)+'%',nb?'':`<span class="${a>b?'up':'dn'}">${a>b?'▲':'▼'}${fm(Math.abs(a-b),2)}</span>`]})};
  const H=['Name','Feeders','Loss MU','T&D %',''+L.p+' %','Δ pp'];
  $('t1').innerHTML=tbl(['Division','Circle',...H.slice(1)],gr(1),2);$('t2').innerHTML=tbl(['Sub-division','Circle','Division',...H.slice(1)],gr(2),3);cwTab();ext(rs,c);
  $('t3').innerHTML=tbl(['Feeder','Feeder code','SDN','Division','Cat','Sent MU','Sold MU','Loss MU','T&D %',''+L.p+' %','Map'],rs.filter(r=>!EXC.includes(r[3])).sort(sf).slice(0,20).map(r=>[r[4],r[10],r[2],r[1],r[3],fm(r[5],2),fm(r[5]-r[6],2),fm(r[6],2),fm(pc(r[6],r[5]),2)+'%',fm(pc(r[8],r[7]),2)+'%','<a href="#" onclick="return mapGo('+r[10]+')">🗺 Map</a>']),5);
@@ -147,7 +152,7 @@ cl.forEach(r=>{if(pcol<0||!/pbis\s*sdn/i.test(String(r[pcol]??'')))return;if(!(S
   rows.push([c,d,s,r.cat,r.name,q4(r.s),q4(r.l),q?q4(q.s):0,q?q4(q.l):0,1,Number(r.code),r.pr,q?q.pr:null])}
  for(const r of p){if(seen.has(r.code)||!mp[r.off])continue;const[c,d,s]=mp[r.off];rows.push([c,d,s,r.cat,r.name,0,0,q4(r.s),q4(r.l),0,Number(r.code),null,r.pr])}
  if(!rows.length||!Object.keys(n).length)throw new Error('No data found in the files');
- return{f:rows,n,j,pb,nsc,pcol,cl,mp,cmpName,dn:dnO,sd:sdO,cat:parseCat(cm2),pkn:[t.pkn,p.pkn],cmp:cm2,pbh:{ly:hh(114),cy:hh(118)}}}
+ return{f:rows,n,j,pb,nsc,pcol,cl,mp,cmpName,dn:dnO,sd:sdO,...(()=>{const q=parseCat(cm2);return q?{cat:q.c,catDN:q.dn,catSD:q.sd}:{}})(),pkn:[t.pkn,p.pkn],cmp:cm2,pbh:{ly:hh(114),cy:hh(118)}}}
 function cons(w){const ws=w.Sheets['Circle Wise-T&D'];if(!ws)throw new Error('Sheet not found: Circle Wise-T&D');const a=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:null}),nz=c=>String(c??'').replace(/\s+/g,''),hi=a.findIndex(r=>r.some(c=>nz(c)==='FEEDERCODE'));if(hi<0)throw new Error('FEEDER CODE header not found');
  const ix={};a[hi].forEach((c,i)=>ix[nz(c)]=i);const cols=['TotalConsumers','RGP','NRGP','LTMD','GLP','SL','WW','AGUN','AGMT','HT','Faulty','Lock','Zero','<20Units','>20and<=50units','Total(FLZ&LowCons)','%Total(FLZ&LowCons)'];
  for(const c of cols)if(!(c in ix))throw new Error('Column not found: '+c);const cm={},g={},fm2={},ml=[];const fl=r=>{const o=[];let c='';(r||[]).forEach((v,i)=>{if(v!=null&&String(v).trim()!=='')c=String(v).trim();o[i]=c});return o},h1=fl(a[hi-1]),h0=fl(a[hi-2]),lc=[],lh=[];a[hi].forEach((c,i)=>{const t=String(c??'').trim(),lab=[h0[i],h1[i],t].filter((x,j,ar)=>x&&ar.indexOf(x)===j).join(' ');if(t&&/\bmar(ch)?\b|mar[-_ ]?\d{2}/i.test(lab)&&/loss/i.test(lab)&&(/%/.test(lab)||!/\bmus?\b|unit|energy|sent/i.test(lab)))ml.push({i,lab});if(t&&i!==14&&i!==33&&!/flz|lowcons|low cons/i.test(lab)&&!/\bmar(ch)?\b|mar[-_ ]?\d{2}/i.test(lab)&&(/loss/i.test(t)||(/loss/i.test(h1[i]+h0[i])&&/mu|%|unit|energy|sent/i.test(t)))){lc.push(i);lh.push(lab)}});
@@ -217,6 +222,8 @@ $('sc').onchange=()=>{$('gcir').value=$('sc').value;render()};$('sk').onchange=r
  $('upc').style.display='none';const a=document.createElement('a');a.textContent='Upload different files';a.href='#';a.className='sub';a.style.cssText='display:inline-block;margin:8px 4px';a.onclick=e=>{e.preventDefault();$('upc').style.display='block'};document.querySelector('.hero').after(a);$('go').click()}catch(e){say('Auto-load failed: '+(e&&e.message||e));const u=$('upc');if(u)u.style.display='block'}})();
 </script>
 <script>
+const hlRise=()=>{document.querySelectorAll('#cwt tr,#t1 tr,#t2 tr,#t3 tr').forEach(tr=>{const c=tr.cells,n=c.length;let up=false;if(tr.parentElement.tagName==='THEAD'||!n)up=false;else if(tr.closest('#t3'))up=n>=10&&parseFloat(c[8].textContent)>parseFloat(c[9].textContent);else up=/\u25b2/.test(c[n-1].textContent);tr.classList.toggle('rise',up)})};
+new MutationObserver(hlRise).observe($('dash'),{childList:true,subtree:true});
 const pmT=()=>{const on=document.body.classList.toggle('pm');$('pmb').textContent=on?'\u2715 Exit presentation (Esc)':'\u25b6 Presentation mode';setTimeout(()=>dispatchEvent(new Event('resize')),80);scrollTo(0,0)};
 $('pmb').onclick=pmT;addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('pm'))pmT()});
 </script>
