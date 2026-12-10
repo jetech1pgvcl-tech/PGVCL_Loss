@@ -236,7 +236,7 @@ $('sc').onchange=()=>{$('gcir').value=$('sc').value;$('sdv').value='ALL';$('ssd'
 </script>
 <script>
 const hlRise=()=>{document.querySelectorAll('#cwt tr,#t1 tr,#t2 tr,#t3 tr').forEach(tr=>{const c=tr.cells,n=c.length;let d=0;if(tr.parentElement.tagName!=='THEAD'&&n){if(tr.closest('#t3')){if(n>=10){const x=parseFloat(c[8].textContent),y=parseFloat(c[9].textContent);d=x>y?1:x<y?-1:0}}else{const t=c[n-1].textContent;d=/\u25b2/.test(t)?1:/\u25bc/.test(t)?-1:0}}tr.classList.toggle('rise',d>0);tr.classList.toggle('fall',d<0)})};
-new MutationObserver(hlRise).observe($('dash'),{childList:true,subtree:true});
+new MutationObserver(hlRise).observe($('dash'),{childList:true,subtree:true});hlRise();
 const pmT=()=>{const on=document.body.classList.toggle('pm');$('pmb').textContent=on?'\u2715 Exit presentation (Esc)':'\u25b6 Presentation mode';setTimeout(()=>dispatchEvent(new Event('resize')),80);scrollTo(0,0)};
 $('pmb').onclick=pmT;addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('pm'))pmT()});
 </script>
